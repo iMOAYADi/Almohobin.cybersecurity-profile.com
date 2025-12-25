@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="root">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Hub | Final Edition</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@300;500;800&family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --gold: #c5a059; --bg: #070708; --card: rgba(255,255,255,0.03);
+            --text: #ffffff; --border: rgba(197, 160, 89, 0.25); --nav-bg: rgba(0,0,0,0.85);
+            --error: #ff4d4d; --success: #4CAF50;
+        }
+        [data-theme="light"] {
+            --bg: #f0f0f2; --card: rgba(255, 255, 255, 0.85); --text: #1d1d1f; --border: rgba(0,0,0,0.1); --nav-bg: rgba(255,255,255,0.9);
+        }
+
+        ::-webkit-scrollbar { width: 0px; }
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: all 0.3s ease; scrollbar-width: none; text-decoration: none !important; }
+        body { background: var(--bg); color: var(--text); font-family: 'Alexandria', sans-serif; overflow: hidden; }
+
+        #rain-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; opacity: 0.6; }
+
+        /* Navigation */
+        .nav-wrapper {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 90%;
+        }
+        .main-nav {
+            display: flex; gap: 5px; background: var(--nav-bg);
+            padding: 6px; border-radius: 50px; border: 1px solid var(--border); backdrop-filter: blur(20px);
+        }
+        .sub-nav {
+            display: flex; gap: 15px; background: rgba(0,0,0,0.4);
+            padding: 5px 20px; border-radius: 50px; border: 1px solid rgba(197, 160, 89, 0.1); backdrop-filter: blur(10px);
+        }
+        .n-btn { background: none; border: none; color: var(--text); cursor: pointer; padding: 10px 18px; font-weight: 800; font-size: 0.8rem; border-radius: 50px; }
+        .n-btn.active { background: var(--gold); color: #000; box-shadow: 0 4px 15px rgba(197, 160, 89, 0.4); }
+        .tool-btn { background: none; border: none; color: var(--text); cursor: pointer; font-size: 0.8rem; opacity: 0.7; }
+
+        .container { position: relative; z-index: 10; max-width: 900px; margin: 0 auto; height: 100vh; overflow-y: scroll; padding: 150px 20px 100px; }
+        .glass-box { background: var(--card); border: 1px solid var(--border); border-radius: 30px; padding: 25px; margin-bottom: 25px; backdrop-filter: blur(15px); }
+        
+        /* Social Grid */
+        .social-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .social-link { 
+            background: var(--card); border: 1px solid var(--border); padding: 15px; 
+            border-radius: 20px; text-align: center; color: var(--text); 
+            font-size: 1.1rem; font-weight: 800; display: flex; align-items: center; 
+            justify-content: center; gap: 10px;
+        }
+        .social-link:hover { background: var(--gold); color: #000; transform: scale(1.03); }
+
+        /* Portfolio Grid (2 Columns) */
+        .portfolio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .proj-card { background: #fff; border-radius: 15px; overflow: hidden; cursor: pointer; color: #000; transition: 0.3s; }
+        .proj-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+        .proj-img { width: 100%; height: 150px; object-fit: cover; }
+        .proj-info { padding: 15px; text-align: right; }
+        .proj-tag { background: var(--gold); color: #fff; font-size: 0.7rem; padding: 2px 10px; border-radius: 10px; font-weight: bold; }
+        .proj-desc { font-size: 0.75rem; opacity: 0.8; margin-top: 8px; line-height: 1.4; color: #444; }
+
+        /* Skills */
+        .skill-header { display: flex; justify-content: space-between; align-items: center; font-weight: 500; font-size: 0.9rem; }
+        .skill-bar { background: rgba(255,255,255,0.05); height: 8px; border-radius: 10px; margin-top: 8px; overflow: hidden; }
+        .skill-fill { background: var(--gold); height: 100%; width: 0; transition: width 1.5s cubic-bezier(0.1, 0, 0.3, 1); box-shadow: 0 0 10px var(--gold); }
+
+        /* Lightbox */
+        #lightbox {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 2000;
+            display: none; flex-direction: column; align-items: center; justify-content: center; backdrop-filter: blur(10px);
+        }
+        #lightbox img { max-width: 90%; max-height: 80%; border-radius: 10px; border: 2px solid var(--gold); box-shadow: 0 0 30px rgba(197, 160, 89, 0.5); }
+        .close-hint { margin-top: 20px; color: var(--gold); font-weight: 800; font-size: 0.9rem; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+        /* Rating & Share */
+        .star { cursor: pointer; color: #333; font-size: 1.8rem; margin: 0 5px; transition: 0.2s; }
+        .star.active { color: var(--gold); text-shadow: 0 0 10px var(--gold); }
+        #feedback { font-weight: 800; height: 25px; margin-top: 10px; font-size: 0.9rem; }
+        .feedback-error { color: var(--error); }
+        .feedback-success { color: var(--success); }
+        
+        .share-box { margin-top: 15px; padding-top: 20px; border-top: 1px solid var(--border); width: 100%; }
+        .share-btn { 
+            background: var(--gold); color: #000; border: none; padding: 12px 30px; 
+            border-radius: 50px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+        }
+
+        section { display: none; }
+        section.active { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <canvas id="rain-canvas"></canvas>
+
+    <div id="lightbox" onclick="this.style.display='none'">
+        <img id="lb-img" src="">
+        <div class="close-hint">إضغط في أي مكان للإغلاق</div>
+    </div>
+
+    <div class="nav-wrapper">
+        <div class="main-nav">
+            <button class="n-btn active" id="btn-home" onclick="showSec('home', this)">الرئيسية</button>
+            <button class="n-btn" id="btn-skills" onclick="showSec('skills', this)">المهارات</button>
+            <button class="n-btn" id="btn-port" onclick="showSec('portfolio', this)">المشاريع</button>
+        </div>
+        <div class="sub-nav">
+            <button class="tool-btn" onclick="toggleLang()" id="lBtn"><i class="fas fa-globe"></i> English</button>
+            <button class="tool-btn" onclick="toggleTheme()"><i class="fas fa-moon"></i></button>
+        </div>
+    </div>
+
+    <div class="container" id="main-scroll">
+        <section id="home" class="active">
+            <header style="text-align: center; margin-bottom: 40px;">
+                <div style="position: relative; width: 140px; height: 140px; margin: 0 auto 20px;">
+                    <div style="position: absolute; inset: -10px; border: 2px solid var(--gold); border-radius: 50%; animation: radar 2.5s linear infinite;"></div>
+                    <img id="pImg" src="" style="width: 140px; height: 140px; border-radius: 50%; border: 3px solid var(--gold); object-fit: cover;">
+                </div>
+                <h1 id="pName">--</h1>
+                <p id="pLoc" style="color:var(--gold); font-size: 0.9rem; margin-top: 5px;"></p>
+            </header>
+            <div class="glass-box">
+                <h4 id="bioTitle" style="color:var(--gold); margin-bottom:10px">النبذة</h4>
+                <p id="pBio" style="opacity: 0.8; font-size: 0.9rem; line-height: 1.8;"></p>
+            </div>
+            <div id="socialGrid" class="social-grid"></div>
+        </section>
+
+        <section id="skills">
+            <h2 id="skillsTitle" style="text-align:center; margin-bottom:30px;">المهارات التقنية</h2>
+            <div id="skillsList"></div>
+        </section>
+
+        <section id="portfolio">
+            <h2 id="portTitle" style="text-align:center; margin-bottom:30px;">أعمالي المختارة</h2>
+            <div id="portfolioGrid" class="portfolio-grid"></div>
+        </section>
+
+        <div class="glass-box" style="text-align:center; margin-top: 40px; display: flex; flex-direction: column; align-items: center;">
+            <p id="rateTitle">قيم جودة الملف</p>
+            <div id="stars" style="margin: 15px 0;">
+                <i class="fas fa-star star" onclick="rate(1)"></i>
+                <i class="fas fa-star star" onclick="rate(2)"></i>
+                <i class="fas fa-star star" onclick="rate(3)"></i>
+                <i class="fas fa-star star" onclick="rate(4)"></i>
+                <i class="fas fa-star star" onclick="rate(5)"></i>
+            </div>
+            <div id="feedback"></div>
+            <div class="share-box">
+                <button class="share-btn" onclick="shareProfile()">
+                    <i class="fas fa-share-alt"></i> <span id="shareTxt">مشاركة الرابط</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SHEETS = {
+            profile: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTlvAgFaLom1lWbPjO5h0nlYyb59x-jTEa701bn_iZoOI5LEMTuZsRLFwQJbJUEC76WF7peaSNVsKa2/pub?gid=0&single=true&output=csv",
+            social: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTlvAgFaLom1lWbPjO5h0nlYyb59x-jTEa701bn_iZoOI5LEMTuZsRLFwQJbJUEC76WF7peaSNVsKa2/pub?gid=1115684075&single=true&output=csv",
+            skills: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTlvAgFaLom1lWbPjO5h0nlYyb59x-jTEa701bn_iZoOI5LEMTuZsRLFwQJbJUEC76WF7peaSNVsKa2/pub?gid=1388390928&single=true&output=csv",
+            portfolio: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTlvAgFaLom1lWbPjO5h0nlYyb59x-jTEa701bn_iZoOI5LEMTuZsRLFwQJbJUEC76WF7peaSNVsKa2/pub?gid=679704760&single=true&output=csv"
+        };
+
+        let isAr = true;
+
+        const canvas = document.getElementById('rain-canvas');
+        const ctx = canvas.getContext('2d');
+        let drops = [];
+        function initRain() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            drops = Array(150).fill().map(() => ({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, l: Math.random()*25+10, v: Math.random()*10+5 }));
+        }
+        function drawRain() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            ctx.strokeStyle = 'rgba(197, 160, 89, 0.3)'; ctx.lineWidth = 1;
+            drops.forEach(d => {
+                ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x, d.y+d.l); ctx.stroke();
+                d.y += d.v; if(d.y > canvas.height) d.y = -30;
+            });
+            requestAnimationFrame(drawRain);
+        }
+
+        function showSec(id, btn) {
+            document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.n-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            btn.classList.add('active');
+            if(id === 'skills') {
+                setTimeout(() => {
+                    document.querySelectorAll('.skill-fill').forEach(f => f.style.width = f.getAttribute('data-w'));
+                }, 100);
+            }
+        }
+
+        function openImg(src) {
+            document.getElementById('lb-img').src = src;
+            document.getElementById('lightbox').style.display = 'flex';
+        }
+
+        function rate(n) {
+            document.querySelectorAll('.star').forEach((s, i) => i < n ? s.classList.add('active') : s.classList.remove('active'));
+            const f = document.getElementById('feedback');
+            f.className = ''; // Reset colors
+            if(n <= 2) {
+                f.innerText = isAr ? 'سنراجع الأخطاء' : 'Reviewing errors';
+                f.classList.add('feedback-error');
+            } else {
+                f.innerText = isAr ? 'شكراً لتقييمك!' : 'Thanks for rating!';
+                f.classList.add('feedback-success');
+            }
+        }
+
+        async function shareProfile() {
+            if (navigator.share) await navigator.share({ title: 'الملف الشخصي', url: window.location.href });
+            else { navigator.clipboard.writeText(window.location.href); alert(isAr ? 'تم نسخ الرابط!' : 'Link copied!'); }
+        }
+
+        const parseCSV = (t) => {
+            const r = t.split('\n').filter(x => x.trim());
+            const h = r[0].split(',').map(x => x.trim().replace(/"/g, ''));
+            return r.slice(1).map(row => {
+                const v = row.split(',').map(x => x.trim().replace(/"/g, ''));
+                return h.reduce((acc, cur, i) => ({ ...acc, [cur]: v[i] }), {});
+            });
+        };
+
+        async function init() {
+            const [p, s, sk, port] = await Promise.all(Object.values(SHEETS).map(u => fetch(u).then(r => r.text())));
+            const profile = parseCSV(p).reduce((acc, curr) => ({ ...acc, [curr['اسم الموقع']]: curr['صفحة شخصية'] }), {});
+            
+            document.getElementById('pImg').src = profile['رابط الصورة الشخصية'];
+            document.getElementById('pName').innerText = profile['الاسم'];
+            document.getElementById('pLoc').innerText = profile['السكن'];
+            document.getElementById('pBio').innerText = profile['وصف مختصر'];
+
+            const icons = {'X':'fa-brands fa-x-twitter','Instagram':'fa-brands fa-instagram','YouTube':'fa-brands fa-youtube','TikTok':'fa-brands fa-tiktok','WhatsApp':'fa-brands fa-whatsapp'};
+            const sGrid = document.getElementById('socialGrid');
+            parseCSV(s).forEach(item => {
+                if(!item['اسم الموقع']) return;
+                sGrid.innerHTML += `<a href="${item['الرابط']}" target="_blank" class="social-link"><i class="${icons[item['اسم الموقع']] || 'fa-solid fa-link'}"></i> ${item['اسم الموقع']}</a>`;
+            });
+
+            const skList = document.getElementById('skillsList');
+            parseCSV(sk).forEach(item => {
+                const levelNum = parseInt(item.level ? item.level.replace(/\D/g, '') : "0");
+                const percentage = ((levelNum / 6) * 100).toFixed(1) + '%';
+                skList.innerHTML += `
+                <div style="margin-bottom:20px">
+                    <div class="skill-header"><span>${item.name}</span><span style="opacity:0.6; font-size:0.75rem;">${percentage}</span></div>
+                    <div class="skill-bar"><div class="skill-fill" data-w="${percentage}"></div></div>
+                </div>`;
+            });
+
+            const pGrid = document.getElementById('portfolioGrid');
+            parseCSV(port).forEach(item => {
+                // جلب تعريف المشروع من عمود "desc" أو الاسم المشابه في الشيت
+                const description = item.desc || item.description || "لا يوجد وصف متوفر";
+                pGrid.innerHTML += `
+                <div class="proj-card" onclick="openImg('${item.link}')">
+                    <img src="${item.link}" class="proj-img">
+                    <div class="proj-info">
+                        <span class="proj-tag">${item.yaer}</span>
+                        <h4 style="margin-top:8px">${item.title}</h4>
+                        <p class="proj-desc">${description}</p>
+                    </div>
+                </div>`;
+            });
+        }
+
+        window.onload = () => { initRain(); drawRain(); init(); };
+        window.onresize = initRain;
+    </script>
+</body>
+</html>
